@@ -1,6 +1,8 @@
 from dotenv import load_dotenv
 
+from typing import List
 
+from pydantic import BaseModel, Field
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_groq import ChatGroq
 # from langchain_ollama import ChatOllama
@@ -20,6 +22,18 @@ from langchain_tavily import TavilySearch
 
 
 load_dotenv()  # Load environment variables from .env file
+
+class Source(BaseModel):
+    """Schema for a source used by the agent."""
+    
+    url: str = Field(description="The URL of the source")
+    
+class AgentResponse(BaseModel):    
+    """Schema for the agent's response."""
+    
+    answer: str = Field(description="The agent's answer to the query")
+    sources: List[Source] = Field(default_factory=list, description="A list of sources used by the agent")
+    
 
 # @tool
 # def search(query: str) -> str:
@@ -43,7 +57,8 @@ llm = ChatGoogleGenerativeAI(
 tools = [TavilySearch(num_results=3)]  # Use TavilySearch tool with 3 results
 agent = create_agent(
     model=llm,
-    tools=tools
+    tools=tools,
+    response_format=AgentResponse
 )
 
 
