@@ -7,6 +7,11 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_pinecone import PineconeVectorStore
 from langchain_groq import ChatGroq
 
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables import RunnablePassthrough
+from operator import itemgetter
+
+
 load_dotenv()  # Load environment variables from .env file
 
 print("loading components...")
@@ -56,6 +61,36 @@ def retrieve_chain_without_lcel(query: str):
     return response.content
 
 
+# Implementation 2: Using LCEL (LangChain Expresion Language) - Better approach
+
+def create_retrieval_chain_with_lcel():
+    """
+    Create a retrieval chain using LCEL.
+    This approach is more concise, composable, and supports streaming and async operations.
+    Return a chain that can be invoked with {"question": "....}
+    
+    Advantages:
+    - Declarative and composable: Easy to chain operations with pipe operator (|)
+    - Built-in streaming: chain.stream() supports streaming responses and its work out of the box
+    - Built-in async support: chain.ainvoke() and chain.astream() support async operations and work out of the box
+    - Batch processing: chain.batch() for multi-input processing
+    - Type safety: Better integration with LangChain's type system and output parsers
+    - Less code: More concise and easier to read, reducing boilerplate code
+    - Reusable: Chain can be saved, shared, and composed with other chains
+    - Better debugging: Langchain provies better observability tools
+    """
+    retrieval_chain = (
+        RunnablePassthrough.assign(
+            context = itemgetter("question") | retriever | format_docs
+        )
+            | prompt_template 
+            | llm 
+            | StrOutputParser()
+        )
+    return retrieval_chain
+
+
+
 if __name__ == "__main__":
     print("Retrieving documents...")
     
@@ -77,5 +112,14 @@ if __name__ == "__main__":
     result_without_lcel = retrieve_chain_without_lcel(query)
     print("\nAnswer:")
     print(result_without_lcel)
+    
+    # Option 2: Using LCEL
+    print("\n"+ "=" *70)
+    print("IMPLEMENTATION 2: Using LCEL, composable retrieval chain")
+    print("=" *70)
+    retrieval_chain_with_lcel = create_retrieval_chain_with_lcel()
+    result_with_lcel = retrieval_chain_with_lcel.invoke({"question": query})
+    print("\nAnswer:")
+    print(result_with_lcel)
 
 
