@@ -32,3 +32,4 @@ if __name__ == "__main__":
         index_name=os.environ.get("INDEX_NAME")
     )
     print("finished ingesting...")
+    
